@@ -42,6 +42,7 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     messages: list[dict]
+    api_history: list[dict] = []
 
 class TTSRequest(BaseModel):
     text: str
@@ -69,7 +70,7 @@ async def chat(request: ChatRequest):
       data: [DONE]
     """
     async def generate():
-        async for event in stream_agent_response(request.messages, pdfs, fitz_docs):
+        async for event in stream_agent_response(request.messages, pdfs, fitz_docs, request.api_history or None):
             yield f"data: {json.dumps(event)}\n\n"
         yield "data: [DONE]\n\n"
 

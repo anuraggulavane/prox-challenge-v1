@@ -12,10 +12,12 @@ interface ChatWindowProps {
 }
 
 const SUGGESTED_QUESTIONS = [
-  "What's the duty cycle for MIG welding at 200A on 240V?",
-  "How do I set the polarity for TIG welding?",
-  "I'm getting porosity in my flux-cored welds. What should I check?",
-  "What wire speed and voltage for 1/4\" mild steel MIG?",
+  "Build me an interactive settings calculator for MIG welding",
+  "Show me the cable connections for TIG welding — diagram please",
+  "I'm getting porosity in my flux-cored welds. Walk me through diagnosis",
+  "What's the duty cycle at 200A on 240V? Show the full matrix",
+  "Compare all four welding processes side by side",
+  "Show me the control panel layout from the manual",
 ]
 
 export default function ChatWindow({ messages, speakingMessageId, onSpeak, onStopSpeak, voiceEnabled }: ChatWindowProps) {
@@ -55,7 +57,7 @@ export default function ChatWindow({ messages, speakingMessageId, onSpeak, onSto
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-2xl">
             {SUGGESTED_QUESTIONS.map(q => (
               <button
                 key={q}

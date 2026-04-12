@@ -24,6 +24,7 @@ function getInitialTheme(): 'dark' | 'light' {
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([])
+  const [apiHistory, setApiHistory] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const [elevenLabsAvailable, setElevenLabsAvailable] = useState(false)
@@ -114,7 +115,7 @@ export default function App() {
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: conversationSnapshot }),
+          body: JSON.stringify({ messages: conversationSnapshot, api_history: apiHistory }),
         })
         if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
 
@@ -122,6 +123,7 @@ export default function App() {
         const decoder = new TextDecoder()
         let buffer = ''
         let fullText = ''
+        let turnMessages: any[] = []
 
         while (true) {
           const { done, value } = await reader.read()
@@ -134,7 +136,7 @@ export default function App() {
             if (!line.startsWith('data: ')) continue
             const raw = line.slice(6).trim()
             if (raw === '[DONE]') break
-            let event: { type: string; [k: string]: string }
+            let event: { type: string; [k: string]: any }
             try { event = JSON.parse(raw) } catch { continue }
 
             if (event.type === 'text') {
@@ -142,14 +144,19 @@ export default function App() {
               const chunk = event.content
               setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: m.content + chunk } : m))
             } else if (event.type === 'artifact') {
+              const newArtifact = { title: event.title, code: event.code }
               setMessages(prev => prev.map(m =>
-                m.id === assistantId ? { ...m, artifact: { title: event.title, code: event.code } } : m
+                m.id === assistantId
+                  ? { ...m, artifacts: [...(m.artifacts ?? []), newArtifact] }
+                  : m
               ))
             } else if (event.type === 'manual_image') {
               const img = { document: event.document, page: Number(event.page), caption: event.caption, image: event.image }
               setMessages(prev => prev.map(m =>
                 m.id === assistantId ? { ...m, images: [...(m.images ?? []), img] } : m
               ))
+            } else if (event.type === 'turn_end') {
+              turnMessages = event.messages ?? []
             } else if (event.type === 'error') {
               setMessages(prev => prev.map(m =>
                 m.id === assistantId ? { ...m, content: `Error: ${event.message}`, isStreaming: false } : m
@@ -160,6 +167,11 @@ export default function App() {
         }
 
         setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m))
+
+        // Store the verbatim API messages from this turn so tool_use/tool_result blocks
+        // are replayed correctly on subsequent turns (preserves full conversation continuity).
+        setApiHistory(prev => [...prev, { role: 'user', content }, ...turnMessages])
+
         if (voiceEnabled && fullText.trim()) { setSpeakingMessageId(assistantId); speak(fullText) }
       } catch (err) {
         console.error('Stream error:', err)
@@ -172,7 +184,7 @@ export default function App() {
         setIsLoading(false)
       }
     },
-    [isLoading, messages, voiceEnabled, speak]
+    [isLoading, messages, apiHistory, voiceEnabled, speak]
   )
 
   // ── Derived classes (no dark: Tailwind variants — pure React state) ──────────

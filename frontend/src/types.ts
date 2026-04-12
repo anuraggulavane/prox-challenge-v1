@@ -14,7 +14,7 @@ export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
-  artifact?: Artifact;
+  artifacts?: Artifact[];
   images?: ManualImage[];
   isStreaming?: boolean;
 }

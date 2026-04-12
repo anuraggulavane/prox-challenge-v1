@@ -108,8 +108,14 @@ export default function MessageBubble({ message, isSpeaking, onSpeak, onStopSpea
           </div>
         )}
 
-        {/* Artifact */}
-        {message.artifact && <ArtifactPanel artifact={message.artifact} />}
+        {/* Artifacts */}
+        {message.artifacts && message.artifacts.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {message.artifacts.map((artifact, i) => (
+              <ArtifactPanel key={i} artifact={artifact} />
+            ))}
+          </div>
+        )}
 
         {/* Voice */}
         {!message.isStreaming && message.content && voiceEnabled && (

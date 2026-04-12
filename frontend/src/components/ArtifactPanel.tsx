@@ -42,7 +42,7 @@ export default function ArtifactPanel({ artifact }: ArtifactPanelProps) {
           srcDoc={artifact.code}
           sandbox="allow-scripts"
           className="w-full border-0"
-          style={{ height: '420px' }}
+          style={{ height: '500px' }}
           title={artifact.title}
         />
       )}
