@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Smooth theme transitions */
+html {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ── Scrollbar ─────────────────────────────────── */
+.chat-scroll::-webkit-scrollbar { width: 6px; }
+.chat-scroll::-webkit-scrollbar-track { background: transparent; }
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+.chat-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+.dark .chat-scroll::-webkit-scrollbar-thumb { background: #334155; }
+.dark .chat-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ── Markdown prose (light) ────────────────────── */
+.prose-chat h1, .prose-chat h2, .prose-chat h3 {
+  font-weight: 600;
+  margin-top: 0.75em;
+  margin-bottom: 0.25em;
+  color: #111827;
+}
+.prose-chat h1 { font-size: 1.1em; }
+.prose-chat h2 { font-size: 1.05em; }
+.prose-chat h3 { font-size: 1em; }
+
+.prose-chat p { margin: 0.4em 0; line-height: 1.6; }
+
+.prose-chat ul, .prose-chat ol { margin: 0.4em 0; padding-left: 1.4em; }
+.prose-chat li { margin: 0.2em 0; line-height: 1.5; }
+
+.prose-chat strong { color: #111827; font-weight: 600; }
+
+.prose-chat code {
+  background: #f3f4f6;
+  color: #ea580c;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.875em;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.prose-chat pre {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+.prose-chat pre code { background: none; padding: 0; color: #374151; }
+
+.prose-chat table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5em 0;
+  font-size: 0.875em;
+}
+.prose-chat th {
+  background: #f3f4f6;
+  color: #ea580c;
+  padding: 0.5em 0.75em;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid #e5e7eb;
+}
+.prose-chat td {
+  padding: 0.4em 0.75em;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+}
+.prose-chat tr:nth-child(even) td { background: #f9fafb; }
+
+.prose-chat blockquote {
+  border-left: 3px solid #f97316;
+  padding-left: 0.75em;
+  color: #6b7280;
+  margin: 0.5em 0;
+}
+
+/* ── Markdown prose (dark overrides) ──────────── */
+.dark .prose-chat h1,
+.dark .prose-chat h2,
+.dark .prose-chat h3 { color: #f1f5f9; }
+
+.dark .prose-chat strong { color: #f1f5f9; }
+
+.dark .prose-chat code {
+  background: #0f172a;
+  color: #f97316;
+}
+
+.dark .prose-chat pre {
+  background: #0f172a;
+  border-color: #334155;
+}
+.dark .prose-chat pre code { color: #e2e8f0; }
+
+.dark .prose-chat th {
+  background: #1e293b;
+  color: #f97316;
+  border-color: #334155;
+}
+.dark .prose-chat td { border-color: #334155; color: #cbd5e1; }
+.dark .prose-chat tr:nth-child(even) td { background: rgba(30,41,59,0.4); }
+
+.dark .prose-chat blockquote { color: #94a3b8; }
+
+/* ── Animations ────────────────────────────────── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.cursor-blink {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: #f97316;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 1s ease infinite;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.mic-active { animation: mic-pulse 1.5s ease infinite; }

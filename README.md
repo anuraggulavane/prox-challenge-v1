@@ -1,92 +1,144 @@
-# Prox Founding Engineer Challenge
+# Vulcan OmniPro 220 — AI Assistant
 
-<img src="product.webp" alt="Vulcan OmniPro 220" width="400" /> <img src="product-inside.webp" alt="Vulcan OmniPro 220 — inside panel" width="400" />
+A multimodal reasoning agent for the Vulcan OmniPro 220 welder. Ask it anything — setup, settings, troubleshooting. It answers in text, voice, and live interactive artifacts (calculators, diagrams, flowcharts).
 
-## The Product
+---
 
-The [Vulcan OmniPro 220](https://www.harborfreight.com/omnipro-220-industrial-multiprocess-welder-with-120240v-input-57812.html) is a multiprocess welding system sold by Harbor Freight. It supports four welding processes (MIG, Flux-Cored, TIG, and Stick), runs on both 120V and 240V input, and has an LCD-based synergic control system.
-
-Its owner's manual is 48 pages of dense technical content. Duty cycle matrices across multiple voltages and amperages, polarity setup procedures that differ per welding process, wire feed mechanisms with specific tensioner calibrations, wiring schematics, troubleshooting matrices, weld diagnosis diagrams, and a full parts list.
-
-This is exactly the kind of product Prox exists for. Nobody knows how to use this machine straight out of the box but has time to read 48 page manual, but a complicated machine needs expert-level support.
-
-Additional video: https://www.youtube.com/watch?v=kxGDoGcnhBw
-
-## Your Job
-
-Build a multimodal reasoning agent for the Vulcan OmniPro 220 using the Claude Agent SDK. The agent must be able to answer deep technical questions about this product accurately, helpfully, and not just in text.
-
-The manuals are in the `files/` directory.
-
-**There is no limit to how far you can go.** You can integrate voice. You can build a full interactive experience. Sky is the limit. The more ambitious and polished, the better.
-
-## What We're Testing
-
-### 1. Deep Technical Accuracy
-
-Your agent needs to answer questions like these correctly:
-
-- "What's the duty cycle for MIG welding at 200A on 240V?"
-- "I'm getting porosity in my flux-cored welds. What should I check?"
-- "What polarity setup do I need for TIG welding? Which socket does the ground clamp go in?"
-
-We will test with questions that require cross-referencing multiple manual sections, understanding visual content (diagrams, schematics, charts), and handling ambiguous questions that need clarification from the user.
-
-### 2. Multimodal Responses
-
-This is the most important part. Your agent must not be text-only.
-
-- If someone asks about polarity setup, the agent should draw or show a diagram of which cable goes in which socket, not just describe it.
-- If the answer relates to a specific image in the manual (the wire feed mechanism, the front panel controls, the weld diagnosis examples), the agent should surface that image.
-- If a question is complex enough, the agent should generate interactive content: a duty cycle calculator, a troubleshooting flowchart, a settings configurator that takes process + material + thickness and outputs recommended wire speed and voltage.
-
-When something is too cognitively hard to explain in words, the agent should draw it. Real-time diagrams, interactive schematics, visual walkthroughs generated through code.
-
-For your agent to handle these responses well you need to reverse engineer Claude artifacts. Here are two places where you can start:
-- https://claude.ai/artifacts (see how Claude renders interactive artifacts in chat)
-- https://www.reidbarber.com/blog/reverse-engineering-claude-artifacts
-
-### 3. Tone and Helpfulness
-
-Imagine your user just bought this welder and is standing in their garage trying to set it up. They're not an idiot, but they're not a professional welder either.
-
-### 4. Knowledge Extraction Quality
-
-The manual has a mix of text, tables, labeled diagrams, schematics, and decision matrices. Some critical information exists only in images (the welding process selection chart, the weld diagnosis photos, the wiring schematic). We want to see that your agent understands and presents the visual content, not just the text.
-
-## Tech Requirements
-
-- Use the [Anthropic Claude Agent SDK](https://docs.anthropic.com) as the foundation for your agent.
-- The project must run locally with a single API key provided via `.env`.
-- You are responsible for your own API costs during development.
-
-## How to Present Your Work
-
-**This matters.** Your submission is not just the code — it's how you present it.
-
-- **Build a frontend.** The best way for us to evaluate your agent is if it has a clean, simple UI we can run immediately. This is realistically the only way to properly demo an agent like this.
-- **Hosting is a plus.** If you host it somewhere we can access without cloning, that's a strong signal. Not required, but it removes friction and shows initiative.
-- **Write a clear README.** Explain how your agent works, what design decisions you made, how knowledge is extracted and represented, and how to run it. Your documentation will be evaluated — we want to see how you think and communicate, not just how you code.
-- **Video walkthrough is a huge plus.** Record yourself demoing the agent and explaining your approach. Walk through the hard questions, show how it handles multimodal responses, explain your architecture. This gives us a much richer picture of your work than code alone.
-
-We should be running your agent within 2 minutes of cloning your repo:
+## Quick Start
 
 ```bash
 git clone <your-fork>
 cd <your-fork>
-cp .env.example .env   # we plug in our own Anthropic API key
-# your install command (npm install, uv install, etc.)
-# your run command (npm run dev, python app.py, etc.)
+cp .env.example .env        # add your ANTHROPIC_API_KEY
+./start.sh                  # installs deps + starts everything
 ```
 
-If it takes longer than that to set up, that's a problem.
+Open **http://localhost:5173** and start asking questions.
 
-## What to Submit
+> The first request is slightly slower because the three PDF manuals are loaded into context. Subsequent requests in the same session use prompt caching.
 
-1. Fork this repo.
-2. Build your solution.
-3. Submit your fork URL through the form at [useprox.com/join/challenge](https://useprox.com/join/challenge).
+### Manual setup (if you prefer)
 
-## What Happens Next
+```bash
+# Backend
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn main:app --port 8000 --reload
 
-We review submissions on a rolling basis and respond to every single one within a few days. Good luck.
+# Frontend (new terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+---
+
+## Architecture
+
+### How the agent works
+
+The agent is built on the Anthropic Claude SDK. Three PDF manuals (owner manual, quick-start guide, selection chart) are base64-encoded at startup and prepended to every API request as document blocks. Claude sees the full manuals — text, tables, and images — on every turn.
+
+**Prompt caching** (`cache_control: ephemeral`) is applied to all PDF document blocks. The first request bakes the PDFs into the cache; subsequent requests within the 5-minute window only bill for the new tokens, not the ~50MB of manual content.
+
+The agent runs an **agentic tool-use loop**:
+
+```
+User question
+  → Claude streams text explanation
+  → If visual/interactive content would help, Claude calls create_artifact(title, code)
+  → Frontend renders the artifact HTML in a sandboxed iframe
+  → Claude receives a "artifact rendered" tool result and continues (optional follow-up text)
+  → Loop repeats until stop_reason = "end_turn"
+```
+
+### Why no RAG / vector database
+
+The manuals are 48 pages total. Claude's context window easily holds all three documents including their images and tables. A RAG pipeline would require chunking the PDFs, losing image content entirely, and adding retrieval latency with no quality benefit at this scale. Full-document context is the right call here.
+
+### Multimodal responses via artifacts
+
+When a question is best answered visually, Claude generates a self-contained HTML+JS document. The frontend renders it in a sandboxed `<iframe>` using the `srcDoc` attribute.
+
+Examples of what gets generated:
+- **Duty cycle calculator** — dropdowns for process/voltage/amperage, outputs on/off time percentages with real values from the manual's duty cycle matrix
+- **Polarity diagrams** — SVG showing which terminal each cable connects to for each process (MIG vs TIG vs Stick)
+- **Settings configurator** — pick process + base metal + thickness, get recommended voltage and wire speed
+- **Troubleshooting flowcharts** — interactive click-through decision trees for common problems (porosity, spatter, arc instability)
+
+The artifact system is inspired by Claude's artifact rendering in claude.ai: Claude generates structured code on a tool call, the frontend intercepts it, renders it live.
+
+### Voice
+
+Voice is a wrapper around the text pipeline — Claude only speaks "text language."
+
+- **Speech → Text**: Browser Web Speech API (`SpeechRecognition`). Click the mic, speak, click again to send. Live transcript appears in the input field.
+- **Text → Speech**: Two tiers:
+  - **ElevenLabs** (if `ELEVENLABS_API_KEY` is in `.env`) — natural human voice, routed through the backend `/api/tts` endpoint
+  - **Browser SpeechSynthesis** (fallback, always available) — robotic but functional
+
+Markdown is stripped before TTS so you hear clean prose, not asterisks and headers.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| AI model | Claude Sonnet 4.6 (`claude-sonnet-4-6`) |
+| Backend | Python · FastAPI · `uvicorn` |
+| Frontend | React 18 · Vite · TypeScript · Tailwind CSS |
+| Streaming | Server-Sent Events (SSE) |
+| PDF handling | Anthropic native document API with prompt caching |
+| TTS (enhanced) | ElevenLabs via backend proxy |
+| TTS (default) | Browser `SpeechSynthesis` |
+| STT | Browser `SpeechRecognition` (Web Speech API) |
+| Artifact rendering | Sandboxed `<iframe srcDoc>` |
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Yes | Your Anthropic API key |
+| `ELEVENLABS_API_KEY` | No | Enables natural voice output. Without it, the app falls back to browser TTS. |
+
+---
+
+## Project Structure
+
+```
+├── backend/
+│   ├── agent.py        # Claude agent: system prompt, tool definitions, streaming loop
+│   ├── main.py         # FastAPI server: /api/chat (SSE), /api/tts, /api/config
+│   └── requirements.txt
+├── frontend/
+│   └── src/
+│       ├── App.tsx                          # Root: state, streaming, SSE parsing
+│       ├── components/
+│       │   ├── ChatWindow.tsx               # Message list + welcome screen
+│       │   ├── MessageBubble.tsx            # Markdown rendering + artifact host
+│       │   ├── ArtifactPanel.tsx            # iframe artifact renderer
+│       │   └── InputBar.tsx                 # Text input + mic button
+│       └── hooks/
+│           ├── useSpeechRecognition.ts      # Web Speech API wrapper
+│           └── useTextToSpeech.ts           # ElevenLabs + SpeechSynthesis wrapper
+├── files/
+│   ├── owner-manual.pdf
+│   ├── quick-start-guide.pdf
+│   └── selection-chart.pdf
+├── .env.example
+└── start.sh
+```
+
+---
+
+## Example Questions to Try
+
+- *"What's the duty cycle for MIG welding at 200A on 240V?"* → duty cycle calculator
+- *"How do I set up polarity for TIG welding?"* → polarity diagram
+- *"I'm getting porosity in my flux-cored welds. Help."* → troubleshooting flowchart
+- *"What wire speed and voltage should I use for 1/4" mild steel with MIG?"* → settings configurator
+- *"Walk me through setting up for Stick welding from scratch"* → step-by-step with diagrams
